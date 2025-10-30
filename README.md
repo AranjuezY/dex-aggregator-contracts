@@ -1,66 +1,129 @@
-## Foundry
+# 🚀 DEX Aggregator - Smart Contracts Module (MVP Focus)
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+## 📋 Overview
 
-Foundry consists of:
+This module contains the core **smart contracts** for the DEX Aggregator project, built using **Foundry** and **Solidity**. The contracts are primarily responsible for **on-chain token swap execution** and **multi-DEX routing logic**.
 
--   **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
--   **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
--   **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
--   **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+-----
 
-## Documentation
+## 🏗️ Core Architecture
 
-https://book.getfoundry.sh/
+| Contract | Purpose |
+| :--- | :--- |
+| **`DexAggregator.sol`** | The **main aggregator contract**. It receives the optimal path calculated by the backend and executes the swap across registered DEX routers. |
+| **`IUniswapV2Router.sol`** | The **Uniswap V2 Interface**. Used to interact directly with the official Uniswap V2 Router contract. |
 
-## Usage
+### Core Features (MVP)
 
-### Build
+  - **Atomic Swap Execution**: Executes a token swap based on the provided route in a single transaction.
+  - **Security**: Uses **OpenZeppelin SafeERC20** for secure token handling and **ReentrancyGuard** for preventing reentrancy attacks.
+  - **Extensibility**: The base structure is designed to allow easy integration of additional DEX protocols (e.g., SushiSwap, Uniswap V3) in future phases.
+  - **Access Control**: Uses **`Ownable`** for administrative functions like managing router addresses.
 
-```shell
-$ forge build
+-----
+
+## 🛠️ Tech Stack & Dependencies
+
+  - **Framework**: **Foundry** (Forge/Cast/Anvil)
+  - **Language**: **Solidity 0.8.19+**
+  - **Core Libraries**: **OpenZeppelin Contracts** (for SafeERC20, ReentrancyGuard, and Ownable)
+
+### 📁 Project Structure (Contracts Only)
+
+```
+contracts/
+├── src/                    # Source contracts
+│   ├── DexAggregator.sol   # Main aggregator contract
+│   └── IUniswapV2Router.sol # Uniswap V2 interface
+├── test/                   # Test files
+│   └── DexAggregator.t.sol # Core contract tests
+└── lib/                    # External dependencies (Foundry submodules)
 ```
 
-### Test
+-----
 
-```shell
-$ forge test
+## 💻 Quick Start
+
+### Prerequisites
+
+  - **Foundry** must be installed (`foundryup`).
+
+### 1\. Installation
+
+Navigate to the `contracts` directory and install dependencies:
+
+```bash
+# Navigate to the contracts directory
+cd contracts 
+
+# Install OpenZeppelin library as a git submodule
+forge install OpenZeppelin/openzeppelin-contracts
 ```
 
-### Format
+### 2\. Development Commands
 
-```shell
-$ forge fmt
+| Task | Command | Description |
+| :--- | :--- | :--- |
+| **Build** | `forge build` | Compiles all smart contracts. |
+| **Test** | `forge test` | Runs all unit and integration tests. |
+| **Verbose Test** | `forge test -vvv` | Runs tests and shows detailed logs and execution traces. |
+| **Gas Report**| `forge test --gas-report` | Runs tests and generates a gas consumption report. |
+| **Format** | `forge fmt` | Formats code according to style standards. |
+
+-----
+
+## 🔧 Deployment & Configuration
+
+### Environment Configuration
+
+Create a `.env` file in the `contracts` directory for deployment credentials:
+
+```bash
+# Deployer private key (use a dedicated test key for non-mainnet)
+PRIVATE_KEY=your_deployer_private_key
+
+# Network RPC URLs
+SEPOLIA_RPC_URL=your_sepolia_rpc_url
+MAINNET_RPC_URL=your_mainnet_rpc_url
+
+# Etherscan API Key (Required for contract verification)
+ETHERSCAN_API_KEY=your_etherscan_api_key
 ```
 
-### Gas Snapshots
+### Deployment Commands
 
-```shell
-$ forge snapshot
+```bash
+# Deploy to Sepolia testnet and verify the contract
+forge script script/Deploy.s.sol \
+    --rpc-url $SEPOLIA_RPC_URL \
+    --private-key $PRIVATE_KEY \
+    --broadcast \
+    --verify
 ```
 
-### Anvil
+-----
 
-```shell
-$ anvil
-```
+## 📊 Core Contract Functions
 
-### Deploy
+### `DexAggregator.sol`
 
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
+| Function | Type | Description |
+| :--- | :--- | :--- |
+| `swapExactTokensForTokens()` | Core | Executes the swap, sending an exact input amount for a minimum expected output amount. |
+| `getAmountsOut()` | View (Backend Query) | Used by the **backend service** to query the expected output amount for a given input, which forms the basis of the quote. |
+| `addRouter()` / `removeRouter()` | Owner Only | Administrative functions to manage which DEX Router addresses the aggregator can use. |
+| `getActiveRouters()` | View | Retrieves the list of currently registered DEX Router addresses. |
 
-### Cast
+-----
 
-```shell
-$ cast <subcommand>
-```
+## 🔒 Security & Quality
 
-### Help
+  - **Security Libraries**: Utilizes **OpenZeppelin Contracts** for battle-tested security patterns (`ReentrancyGuard`, `SafeERC20`).
+  - **Error Handling**: Implements gas-efficient **Solidity Custom Errors** (e.g., `InsufficientOutputAmount()`) for robust and clear failure conditions.
+  - **Code Quality**: Enforced via `forge fmt` and validated through extensive test coverage.
 
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+-----
+
+## 📄 License
+
+MIT License (See main project LICENSE file for details)

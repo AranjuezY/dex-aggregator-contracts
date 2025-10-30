@@ -2,5 +2,9 @@
 src = "src"
 out = "out"
 libs = ["lib"]
+# This instructs Anvil to fork Mainnet by default when running tests
+# You might also use 'sepolia' or another network here depending on test intent
+fork = "mainnet"
 
-# See more config options https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options
+[profile.rpc_storage]
+mainnet = "${MAINNET_RPC_URL}"
