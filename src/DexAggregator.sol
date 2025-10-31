@@ -18,7 +18,12 @@ contract DexAggregator {
     IUniswapV2Router public router;
 
     event RouterAdded(address indexed newRouter);
-    event SwapExecuted(address indexed tokenIn, address indexed tokenOut, uint256 amountIn, uint256 amountOut);
+    event SwapExecuted(
+        address indexed tokenIn,
+        address indexed tokenOut,
+        uint256 amountIn,
+        uint256 amountOut
+    );
 
     constructor() {
         owner = msg.sender;
@@ -37,7 +42,7 @@ contract DexAggregator {
         router = IUniswapV2Router(_routerAddress);
         emit RouterAdded(_routerAddress);
     }
-    
+
     /**
      * @notice Swaps an exact amount of tokens through the configured Uniswap V2 Router.
      * @dev 1. Transfers input token from user to this contract.
@@ -58,23 +63,29 @@ contract DexAggregator {
         uint256 deadline
     ) external returns (uint256[] memory amounts) {
         require(address(router) != address(0), "Router not set");
-        
+
         address tokenInAddress = path[0];
         IERC20 tokenInContract = IERC20(tokenInAddress);
-        
+
         // 1. Transfer input token from the user (msg.sender) to this contract
         tokenInContract.safeTransferFrom(msg.sender, address(this), amountIn);
 
         // 2. SAFELY APPROVE THE ROUTER (MITIGATING RACE CONDITION)
         // Get the current allowance for the router
-        uint256 currentAllowance = tokenInContract.allowance(address(this), address(router));
+        uint256 currentAllowance = tokenInContract.allowance(
+            address(this),
+            address(router)
+        );
 
         // Only update allowance if it's not exactly the amount we need
         if (currentAllowance != amountIn) {
             // Step 2a: Decrease to zero first if the allowance is non-zero.
             // This is the critical security step to avoid the allowance race condition.
             if (currentAllowance > 0) {
-                tokenInContract.safeDecreaseAllowance(address(router), currentAllowance);
+                tokenInContract.safeDecreaseAllowance(
+                    address(router),
+                    currentAllowance
+                );
             }
             // Step 2b: Set the required allowance using safeIncreaseAllowance (now starting from 0).
             tokenInContract.safeIncreaseAllowance(address(router), amountIn);
@@ -89,19 +100,30 @@ contract DexAggregator {
             deadline
         );
 
-        emit SwapExecuted(tokenInAddress, path[path.length - 1], amounts[0], amounts[path.length - 1]);
+        emit SwapExecuted(
+            tokenInAddress,
+            path[path.length - 1],
+            amounts[0],
+            amounts[path.length - 1]
+        );
         return amounts;
     }
 
     /**
-     * @notice Helper function to preview the amounts out from the configured router.
+     * @notice Returns the expected amount of output tokens for a given input amount and path.
+     * @dev Implements the 'quote' function required by the frontend ABI.
+     * @param amountIn The amount of input tokens.
+     * @param path The path of the swap (e.g., [WETH, DAI]).
+     * @return amountOut The expected amount of output tokens.
      */
-    function getAmountsOut(uint256 amountIn, address[] calldata path)
-        public
-        view
-        returns (uint256[] memory amounts)
-    {
+    function quote(
+        uint256 amountIn,
+        address[] calldata path
+    ) public view returns (uint256 amountOut) {
         require(address(router) != address(0), "Router not set");
-        return router.getAmountsOut(amountIn, path);
+
+        uint256[] memory amounts = router.getAmountsOut(amountIn, path);
+
+        return amounts[amounts.length - 1];
     }
 }
